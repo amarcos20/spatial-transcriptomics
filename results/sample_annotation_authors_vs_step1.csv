@@ -1,0 +1,38 @@
+sample,tissue,n,micromet,macromet,site,qc,median_umi
+IX_56688,Liver,3570,77,0,liver_met,low_depth,607
+IX_56689,Liver,3190,0,2100,liver_met,low_depth,1390
+IX_56690,Liver,3181,0,1148,liver_met,low_depth,565
+M-ST-05,Liver,8555,99,2639,liver_met,ok,36740
+M-ST-06,Liver,10265,70,5605,liver_met,ok,28690
+M-ST-07,Liver,7946,130,3292,liver_met,ok,21439
+M-ST-08,Liver,12104,0,5461,liver_met,ok,12669
+M-ST-09,Liver,11286,78,3154,liver_met,ok,13674
+M-ST-10,Liver,6621,0,2819,liver_met,ok,14347
+M-ST-11,Liver,8273,33,3611,liver_met,ok,12929
+M-ST-12,Liver,2859,59,2196,liver_met,ok,17117
+M-ST-13,Primary Colon,7601,0,0,primary_CRC,ok,6241
+M-ST-14,Lung,9737,0,1320,lung_met,ok,10227
+M-ST-15,Primary Colon,7858,0,0,primary_CRC,ok,6828
+M-ST-16,Lung,7528,19,2857,lung_met,ok,14053
+M-ST-17,Liver,13226,0,2568,liver_met,ok,5943
+M-ST-18,Lung,10503,0,2759,lung_met,ok,8612
+M-ST-19,Liver,13075,0,2571,liver_met,low_depth,666
+M-ST-20,Lung,7534,84,0,lung_met,ok,13319
+M-ST-21,Liver,9353,0,3273,liver_met,ok,32399
+M-ST-22,Liver,12689,84,1194,liver_met,ok,29122
+M-ST-23,Liver,10575,96,2328,liver_met,ok,38778
+M-ST-24,Liver,8351,24,970,liver_met,ok,42070
+M-ST-25,Liver,13225,167,1168,liver_met,ok,58828
+M-ST-26,Liver,11608,68,0,liver_met,ok,71232
+M-ST-27,Liver,12296,0,4191,liver_met,ok,17171
+M-ST-28,Lung,11174,13,872,lung_met,ok,16109
+M-ST-29,Primary Colon,10520,0,0,primary_CRC,ok,19769
+M-ST-30,Primary Colon,6052,0,0,primary_CRC,ok,20956
+M-ST-31,Primary Colon,4079,0,0,primary_CRC,ok,16741
+M-ST-32,Primary Colon,7070,0,0,primary_CRC,ok,6766
+M-ST-33,Primary Colon,10251,0,0,primary_CRC,ok,16411
+M-ST-34,Primary Colon,7370,0,0,unclear,ok,17149
+M-ST-35,Liver,12634,0,1709,liver_met,ok,28009
+M-ST-36,Liver,13321,84,6440,liver_met,ok,42808
+M-ST-37,Liver,12889,0,6322,liver_met,ok,65659
+M-ST-38,Liver,12959,86,4997,liver_met,ok,57369

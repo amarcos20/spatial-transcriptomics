@@ -1,0 +1,13 @@
+# Ambiente para cell2location (local: torch CPU; Deucalion: torch CUDA do pip por omissão).
+# pyro-ppl fixado em 1.9.1: o 1.9.2 removeu deep_getattr, que o cell2location 0.1.5 importa.
+name: c2l
+channels: [conda-forge]
+dependencies:
+  - python=3.11
+  - pip
+  - pip:
+      - torch
+      - cell2location==0.1.5
+      - scvi-tools==1.4.2
+      - pyro-ppl==1.9.1
+      - squidpy

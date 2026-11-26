@@ -1,0 +1,14 @@
+name: spatial
+channels:
+  - defaults
+dependencies:
+  - squidpy
+  - python-igraph
+  - leidenalg
+  - python=3.11
+  - seaborn
+  - matplotlib
+  - pyarrow
+  - scanpy
+  - ipykernel
+# pip extras: plotly nbformat nbclient nbconvert scikit-misc

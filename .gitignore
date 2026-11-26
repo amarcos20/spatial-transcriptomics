@@ -1,0 +1,7 @@
+data/
+external/
+docs/paper/
+logs/
+*.log
+.ipynb_checkpoints/
+__pycache__/
