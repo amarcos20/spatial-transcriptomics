@@ -15,7 +15,21 @@ O artigo mostra que os myCAF envolvem as macrometástases hepáticas e que os li
 | `Meta_data/visium_meta_after_qc.rds` (repositório dos autores) | anotação do patologista spot a spot: tecido, tumor/estroma, macro/micrometástase |
 | Lee *et al.* 2020 (GSE132465) + MacParland *et al.* 2018 (GSE115469) | referência scRNA-seq para deconvolução (CRC + fígado normal) |
 
-Os dados não estão no repositório. Para os obter: `bash scripts/download_gse294385.sh`.
+Os dados não estão no repositório. Para os obter: `bash scripts/download_gse294385.sh` e `python scripts/authors_annotation.py`.
+
+## Ordem de execução (ambiente `c2l`)
+
+```bash
+python scripts/authors_annotation.py
+python scripts/c2l_reference.py --epochs 250            # ou usar data/c2l/ref_signatures.csv do Colab
+python scripts/c2l_map.py M-ST-07 M-ST-24 ... --epochs 10000
+python scripts/c2l_qc.py
+python scripts/proximity.py
+python scripts/barrier.py
+```
+
+Na RTX 3070 Laptop (8 GB): ~0,26 s/época com o conjunto inteiro (até ~9 mil spots), ~0,65-0,8 s/época em 2 minilotes acima disso.
+10 000 épocas ≈ 45 min numa amostra de 8 mil spots.
 
 ## Estrutura
 
@@ -24,7 +38,11 @@ notebooks/01_explorar_dados_espaciais.ipynb   matriz, grelha, H&E, QC, UMAP↔te
 scripts/visium_io.py                          leitura de Space Ranger em mtx (o GEO não traz .h5)
 scripts/step1_tissue_id.py                    QC e tecido de origem de cada amostra por marcadores
 scripts/build_reference.py                    referência scRNA-seq harmonizada (22 tipos celulares)
+scripts/authors_annotation.py                 anotação do patologista (RDS dos autores) → data/annotations/*.csv.gz
 scripts/c2l_reference.py, c2l_map.py          deconvolução com cell2location (GPU local ou Colab)
+scripts/c2l_qc.py                             QC da deconvolução: patologista, marcadores, nitidez, mapas
+scripts/proximity.py                          proximidade ao tumor (anéis 1-3): macro vs micrometástases
+scripts/barrier.py                            barreira myCAF/SPP1⁺ vs CD8⁺: perfil à fronteira e modelo misto por foco
 results/                                      tabelas e figuras pequenas
 ```
 
