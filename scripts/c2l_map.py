@@ -57,6 +57,13 @@ for s in args.samples:
     ab.columns = a.uns["mod"]["factor_names"]
     ab.to_csv(C2L / f"{s}_abundance.csv")
 
-    lite = sc.AnnData(obs=a.obs.copy(), obsm={k: v for k, v in a.obsm.items()}, uns={"spatial": a.uns["spatial"]})
+    # o h5ad não aceita "/" nos nomes das colunas (ex.: "Pericytes/SMC"); o CSV acima mantém os nomes originais
+    obsm = {}
+    for k, v in a.obsm.items():
+        if hasattr(v, "columns"):
+            v = v.copy()
+            v.columns = [str(c).replace("/", "_") for c in v.columns]
+        obsm[k] = v
+    lite = sc.AnnData(obs=a.obs.copy(), obsm=obsm, uns={"spatial": a.uns["spatial"]})
     lite.write_h5ad(out, compression="gzip")
     print(f"{s}: ok → {out}", flush=True)
