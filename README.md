@@ -24,8 +24,7 @@ notebooks/01_explorar_dados_espaciais.ipynb   matriz, grelha, H&E, QC, UMAP↔te
 scripts/visium_io.py                          leitura de Space Ranger em mtx (o GEO não traz .h5)
 scripts/step1_tissue_id.py                    QC e tecido de origem de cada amostra por marcadores
 scripts/build_reference.py                    referência scRNA-seq harmonizada (22 tipos celulares)
-scripts/c2l_reference.py, c2l_map.py          deconvolução com cell2location (CPU ou GPU)
-hpc/                                          job SLURM e ambiente para o Deucalion (A100)
+scripts/c2l_reference.py, c2l_map.py          deconvolução com cell2location (CPU)
 results/                                      tabelas e figuras pequenas
 ```
 
@@ -42,5 +41,5 @@ results/                                      tabelas e figuras pequenas
 
 ```bash
 conda env create -f environment.yml          # exploração (scanpy, squidpy)
-conda env create -f hpc/environment_c2l.yml  # deconvolução (cell2location)
+conda env create -f environment_c2l.yml  # deconvolução (cell2location, CPU)
 ```

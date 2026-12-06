@@ -11,7 +11,7 @@ Hiperparâmetros (justificação no notebook 02):
   N_cells_per_location = 10  — spot de 55 µm em fígado/estroma; tumor denso pode ter mais, mas 10 é o valor típico.
   detection_alpha      = 20  — recomendado para Visium com variação técnica moderada entre spots.
 
-Uso:  python scripts/c2l_map.py M-ST-12 M-ST-36 [--epochs 30000] [--accelerator gpu]
+Uso:  python scripts/c2l_map.py M-ST-12 M-ST-36 [--epochs 30000] [--accelerator cpu]
 """
 import argparse
 from pathlib import Path
@@ -30,7 +30,7 @@ C2L, RES = ROOT / "data/c2l", ROOT / "results"
 ap = argparse.ArgumentParser()
 ap.add_argument("samples", nargs="+")
 ap.add_argument("--epochs", type=int, default=30000)
-ap.add_argument("--accelerator", default="auto")
+ap.add_argument("--accelerator", default="cpu")
 ap.add_argument("--n-cells", type=float, default=10)
 ap.add_argument("--alpha", type=float, default=20)
 args = ap.parse_args()
