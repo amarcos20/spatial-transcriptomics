@@ -6,3 +6,4 @@ logs/
 .ipynb_checkpoints/
 __pycache__/
 colab_bundle/
+*.zip

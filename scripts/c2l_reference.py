@@ -26,7 +26,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--epochs", type=int, default=250)
-ap.add_argument("--accelerator", default="cpu")  # sem GPU disponível
+ap.add_argument("--accelerator", default="auto")  # usa a GPU se houver
 ap.add_argument("--batch-size", type=int, default=2500)
 args = ap.parse_args()
 
