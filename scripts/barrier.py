@@ -15,7 +15,7 @@ Nota sobre composição: as frações somam 1, por isso no anel mais myCAF impli
 Por isso o teste principal usa os CD8⁺ *dentro* do tumor (outros spots) e não a razão dentro/anel.
 
 Saídas: results/barrier_profile.csv, results/barrier_foci.csv, results/barrier_model.txt,
-        results/fig_barrier_profile.png, results/fig_barrier_foci.png
+        results/fig_barrier_profile.png, results/fig_barrier_profile_cells.png, results/fig_barrier_foci.png
 Uso: python scripts/barrier.py [--min-foci-spots 3] [--ring 2]
 """
 import argparse
@@ -151,6 +151,7 @@ for f in sorted((ROOT / "data/c2l").glob("*_abundance.csv")):
                 continue
             row = dict(sample=s, region=region, layer=k, n=int(m.sum()))
             row.update(frac.loc[m, FOCUS].mean().to_dict())
+            row.update({f"cells::{ct}": v for ct, v in ab.loc[m, FOCUS].mean().items()})
             prof_rows.append(row)
     print(f"{s}: {n} spots, {comp.max() + 1} focos tumorais "
           f"({sum(1 for r in foci_rows if r['sample'] == s)} com anel suficiente)", flush=True)
@@ -177,20 +178,22 @@ for s, g in F.groupby("sample"):
 (RES / "barrier_model.txt").write_text("\n".join(lines))
 print("\n".join(lines))
 
-# --- figura 1: perfil ao longo da distância à fronteira
+# --- figura 1: perfil ao longo da distância à fronteira (frações; e, como controlo, células por spot)
 show = [MYCAF, SPP1, CD8, "Tumor epithelial"]
-fig, axes = plt.subplots(1, len(show), figsize=(3.3 * len(show), 3.1), sharex=True)
-for ax, ct in zip(axes, show):
-    for region, col in [("macro", "#E31A1C"), ("micro", "#6A3D9A")]:
-        g = P[P.region == region].pivot_table(index="sample", columns="layer", values=ct)
-        if g.empty:
-            continue
-        ax.errorbar(g.columns, g.mean(), yerr=g.sem(), color=col, marker="o", ms=3, lw=1.2, label=f"{region} (n={len(g)})")
-    ax.axvspan(-args.inside - 0.5, 0.5, color="grey", alpha=.12, lw=0)
-    ax.set_title(ct, fontsize=9); ax.set_xlabel("camadas à fronteira (≤0 = tumor)")
-    ax.set_xticks(range(-args.inside, args.outside + 1, 2))
-axes[0].set_ylabel("fração da composição do spot"); axes[0].legend(frameon=False, fontsize=7)
-plt.tight_layout(); plt.savefig(RES / "fig_barrier_profile.png", dpi=130); plt.close()
+for prefix, ylabel, fname in [("", "fração da composição do spot", "fig_barrier_profile.png"),
+                              ("cells::", "células por spot (q05)", "fig_barrier_profile_cells.png")]:
+    fig, axes = plt.subplots(1, len(show), figsize=(3.3 * len(show), 3.1), sharex=True)
+    for ax, ct in zip(axes, show):
+        for region, col in [("macro", "#E31A1C"), ("micro", "#6A3D9A")]:
+            g = P[P.region == region].pivot_table(index="sample", columns="layer", values=prefix + ct)
+            if g.empty:
+                continue
+            ax.errorbar(g.columns, g.mean(), yerr=g.sem(), color=col, marker="o", ms=3, lw=1.2, label=f"{region} (n={len(g)})")
+        ax.axvspan(-args.inside - 0.5, 0.5, color="grey", alpha=.12, lw=0)
+        ax.set_title(ct, fontsize=9); ax.set_xlabel("camadas à fronteira (≤0 = tumor)")
+        ax.set_xticks(range(-args.inside, args.outside + 1, 2))
+    axes[0].set_ylabel(ylabel); axes[0].legend(frameon=False, fontsize=7)
+    plt.tight_layout(); plt.savefig(RES / fname, dpi=130); plt.close()
 
 # --- figura 2: barreira no anel vs CD8 dentro de cada foco
 fig, ax = plt.subplots(figsize=(4.4, 3.8))
