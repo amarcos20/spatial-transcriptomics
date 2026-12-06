@@ -14,10 +14,12 @@ Hiperparâmetros (justificação no notebook 02):
 Memória (RTX 3070 Laptop, 8 GB): o treino com o conjunto inteiro gasta ~0,7 MB de VRAM por spot (8,2 mil spots ≈ 5,8 GB),
 por isso acima de --max-spots treina em minilotes de spots (cada época percorre todos os spots uma vez).
 Cada passo custa ~0,25-0,3 s quase independentemente do tamanho do lote, por isso usar o menor número de lotes que caiba:
-conjunto inteiro ≈ 0,26 s/época (8,2 mil spots); 2 minilotes ≈ 0,65 s/época.
+conjunto inteiro ≈ 0,26 s/época (8,2-8,5 mil spots); 2 minilotes ≈ 0,55-0,8 s/época.
+Com 8,8 mil spots em conjunto inteiro a VRAM chega a 7,6/8 GB e o driver do Windows passa a usar a RAM partilhada:
+1-1,7 s/época, mais lento que os minilotes. Daí o limite de 8500.
 Os quantis do posterior saem directamente do guia (use_quantiles): sem as 1000 amostras, que chegavam a 10 GB de RAM.
 
-Uso:  python scripts/c2l_map.py M-ST-12 M-ST-36 [--epochs 30000] [--accelerator auto|gpu|cpu] [--max-spots 9000]
+Uso:  python scripts/c2l_map.py M-ST-12 M-ST-36 [--epochs 30000] [--accelerator auto|gpu|cpu] [--max-spots 8500]
 """
 import argparse
 from pathlib import Path
@@ -39,7 +41,7 @@ ap.add_argument("--epochs", type=int, default=30000)
 ap.add_argument("--accelerator", default="auto")
 ap.add_argument("--n-cells", type=float, default=10)
 ap.add_argument("--alpha", type=float, default=20)
-ap.add_argument("--max-spots", type=int, default=9000, help="acima disto treina em minilotes (0 = sempre o conjunto inteiro)")
+ap.add_argument("--max-spots", type=int, default=8500, help="acima disto treina em minilotes (0 = sempre o conjunto inteiro)")
 ap.add_argument("--post-batch", type=int, default=2048, help="spots por lote no cálculo dos quantis do posterior")
 args = ap.parse_args()
 

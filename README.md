@@ -28,7 +28,7 @@ python scripts/proximity.py
 python scripts/barrier.py
 ```
 
-Na RTX 3070 Laptop (8 GB): ~0,26 s/época com o conjunto inteiro (até ~9 mil spots), ~0,65-0,8 s/época em 2 minilotes acima disso.
+Na RTX 3070 Laptop (8 GB): ~0,26 s/época com o conjunto inteiro (até 8,5 mil spots), ~0,55-0,8 s/época em 2 minilotes acima disso.
 10 000 épocas ≈ 45 min numa amostra de 8 mil spots.
 
 ## Estrutura
