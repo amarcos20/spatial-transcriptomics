@@ -115,7 +115,7 @@ for ct, g in liver.groupby("cell_type"):
     pw = wilcoxon(a_[both], b_[both]).pvalue if len(both) >= 5 else np.nan
     tests.append(dict(cell_type=ct, n_macro=len(a_), n_micro=len(b_), n_paired=len(both), median_macro=a_.median(), median_micro=b_.median(),
                       delta=b_.median() - a_.median(), p_mwu=mannwhitneyu(a_, b_).pvalue, p_paired=pw))
-T = pd.DataFrame(tests).sort_values("p_mwu")
+T = pd.DataFrame(tests, columns=["cell_type", "n_macro", "n_micro", "n_paired", "median_macro", "median_micro", "delta", "p_mwu", "p_paired"]).sort_values("p_mwu")
 T.to_csv(RES / "proximity_tests.csv", index=False)
 print(T.round(3).to_string(index=False))
 
