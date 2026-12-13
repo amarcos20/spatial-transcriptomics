@@ -31,6 +31,8 @@ python scripts/barrier.py
 Na RTX 3070 Laptop (8 GB): ~0,26 s/época com o conjunto inteiro (até 8,5 mil spots), ~0,55-0,8 s/época em 2 minilotes acima disso.
 10 000 épocas ≈ 45 min numa amostra de 8 mil spots.
 
+A arquitetura do fluxo (diagrama a preto e branco e a justificação de cada etapa) está em [`ARCHITECTURE.pdf`](ARCHITECTURE.pdf).
+
 ## Estrutura
 
 ```
@@ -61,3 +63,22 @@ results/                                      tabelas e figuras pequenas
 conda env create -f environment.yml          # exploração (scanpy, squidpy)
 conda env create -f environment_c2l.yml  # deconvolução (cell2location, torch CUDA 12.4)
 ```
+
+## O que aprendi
+
+- **Validar os dados antes de gastar GPU.** O GEO não traz o tecido de origem nem o formato `.h5`. Escrever um leitor de mtx e inferir o tecido por marcadores (36/37 iguais à anotação dos autores) confirmou que os dados estavam bem lidos antes do passo caro.
+- **Os limites da máquina desenham o código.** Com 12 GB de RAM, a matriz densa de Lee (cerca de 8 GB) não cabe: a referência lê-se em blocos e converte-se logo para esparso. O treino do cell2location precisa de GPU, por isso o fluxo separa o que corre localmente do que vai para o Colab.
+- **A unidade estatística é a amostra.** Spots vizinhos são autocorrelacionados, e testá-los como independentes dá p-valores minúsculos e enganadores. Por isso as comparações macro contra micro usam uma observação por amostra.
+- **Replicar é primeiro ler o método com desconfiança.** O artigo descreve a barreira por metaprogramas; reproduzi-la com deconvolução por tipo celular é uma pergunta diferente, e só vale se a primeira reproduzir.
+- **Os hiperparâmetros do cell2location são hipóteses.** `N_cells_per_location` e `detection_alpha` seguem valores típicos para Visium, mas ainda não foi medida a sensibilidade dos resultados a eles.
+
+## Próximos passos
+
+Detalhe operacional em [`docs/PROXIMOS_PASSOS.md`](docs/PROXIMOS_PASSOS.md).
+
+1. **Mapear as 13 amostras de fígado** com cell2location em GPU (primeiro 3, para medir o tempo) e dar cada amostra por boa pela curva do ELBO. Verificação biológica: hepatócitos no fígado normal e células tumorais na metástase de M-ST-12.
+2. **Proximidade ao tumor** (`scripts/proximity.py`): comparar com a Fig. 6 do artigo. Se não reproduzir, dizê-lo e investigar a anotação antes de mudar parâmetros.
+3. **Teste da barreira** (`scripts/barrier.py`, por escrever): distância com sinal à fronteira, correlação de Spearman entre CD8+ e myCAF/SPP1+ por amostra e meta-análise entre amostras, controlando a densidade celular.
+4. **Sensibilidade:** repetir uma amostra com `N_cells_per_location` de 5, 10 e 20 e ver se a conclusão se mantém.
+5. **Verificação cruzada** com um método de deconvolução mais leve, para não depender de um único modelo.
+6. **Teste de permutação espacial** (rodar as etiquetas do tumor ou deslocar a grelha) para ter um nulo que respeite a autocorrelação.
