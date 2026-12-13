@@ -53,9 +53,11 @@ results/                                      tabelas e figuras pequenas
 - [x] Download e leitura das 37 amostras
 - [x] Exploração de uma metástase hepática (M-ST-12), notebook 01
 - [x] Tecido de origem inferido por marcadores: coincide com a anotação dos autores em 36/37 amostras
-- [ ] Deconvolução cell2location (notebook 02)
+- [x] Referência scRNA-seq (22 tipos celulares) e assinaturas cell2location
+- [x] Deconvolução cell2location com QC em 3 amostras (M-ST-07, M-ST-11, M-ST-24), na GPU local
+- [ ] Deconvolução das restantes amostras de fígado com macro e micrometástase
 - [ ] Vizinhança e proximidade em torno do tumor: macro vs micrometástases (Fig. 6 do artigo)
-- [ ] Barreira myCAF/SPP1⁺ vs CD8⁺ em função da distância à fronteira
+- [ ] Barreira myCAF/SPP1⁺ vs CD8⁺: `scripts/barrier.py` já corre, mas só sobre 13 focos de 2 amostras (11 macro, 2 micro); resultado preliminar e sem conclusão
 
 ## Ambientes
 
@@ -67,18 +69,19 @@ conda env create -f environment_c2l.yml  # deconvolução (cell2location, torch 
 ## O que aprendi
 
 - **Validar os dados antes de gastar GPU.** O GEO não traz o tecido de origem nem o formato `.h5`. Escrever um leitor de mtx e inferir o tecido por marcadores (36/37 iguais à anotação dos autores) confirmou que os dados estavam bem lidos antes do passo caro.
-- **Os limites da máquina desenham o código.** Com 12 GB de RAM, a matriz densa de Lee (cerca de 8 GB) não cabe: a referência lê-se em blocos e converte-se logo para esparso. O treino do cell2location precisa de GPU, por isso o fluxo separa o que corre localmente do que vai para o Colab.
-- **A unidade estatística é a amostra.** Spots vizinhos são autocorrelacionados, e testá-los como independentes dá p-valores minúsculos e enganadores. Por isso as comparações macro contra micro usam uma observação por amostra.
-- **Replicar é primeiro ler o método com desconfiança.** O artigo descreve a barreira por metaprogramas; reproduzi-la com deconvolução por tipo celular é uma pergunta diferente, e só vale se a primeira reproduzir.
-- **Os hiperparâmetros do cell2location são hipóteses.** `N_cells_per_location` e `detection_alpha` seguem valores típicos para Visium, mas ainda não foi medida a sensibilidade dos resultados a eles.
+- **Os limites da máquina desenham o código.** Com 12 GB de RAM, a matriz densa de Lee (cerca de 8 GB) não cabe: a referência lê-se em blocos e converte-se logo para esparso. Numa RTX 3070 de 8 GB, o cell2location corre o conjunto inteiro até 8,5 mil spots e passa a dois minilotes acima disso.
+- **A deconvolução tem de ser verificada, não só treinada.** `c2l_qc.py` compara-a com o patologista e com os marcadores: a fração de células tumorais é 0,61 a 0,73 dentro do tumor contra 0,02 a 0,14 fora, mas a correlação com a assinatura tumoral por marcadores vai de 0,89 a 0,52 consoante a amostra (M-ST-24 é a pior). Uma curva de ELBO estável não garante isto.
+- **Em composições, uma razão engana.** As frações de um spot somam 1, por isso mais myCAF no anel implica menos CD8 por construção. O teste da barreira usa os CD8⁺ dentro do tumor e também as células por spot, e não a razão dentro/anel.
+- **A unidade estatística é o foco ou a amostra, não o spot.** Spots vizinhos são autocorrelacionados. Com 13 focos em 2 amostras (só 2 micrometástases) o modelo misto não converge e o coeficiente da barreira (-0,005, p = 0,14) não permite concluir nada: o resultado é preliminar e diz-se assim.
+- **Os hiperparâmetros do cell2location são hipóteses.** `N_cells_per_location` e `detection_alpha` seguem valores típicos para Visium, mas a sensibilidade dos resultados a eles ainda não foi medida.
 
 ## Próximos passos
 
 Detalhe operacional em [`docs/PROXIMOS_PASSOS.md`](docs/PROXIMOS_PASSOS.md).
 
-1. **Mapear as 13 amostras de fígado** com cell2location em GPU (primeiro 3, para medir o tempo) e dar cada amostra por boa pela curva do ELBO. Verificação biológica: hepatócitos no fígado normal e células tumorais na metástase de M-ST-12.
-2. **Proximidade ao tumor** (`scripts/proximity.py`): comparar com a Fig. 6 do artigo. Se não reproduzir, dizê-lo e investigar a anotação antes de mudar parâmetros.
-3. **Teste da barreira** (`scripts/barrier.py`, por escrever): distância com sinal à fronteira, correlação de Spearman entre CD8+ e myCAF/SPP1+ por amostra e meta-análise entre amostras, controlando a densidade celular.
+1. **Mapear as restantes amostras de fígado com macro e micrometástase** (13 no total) e dar cada uma por boa pelo ELBO e pelo QC. Antes de interpretar, olhar para M-ST-24, onde a concordância com os marcadores tumorais é a mais baixa.
+2. **Proximidade ao tumor** (`scripts/proximity.py`): ainda não correu. Comparar com a Fig. 6 do artigo e, se não reproduzir, dizê-lo e investigar a anotação antes de mudar parâmetros.
+3. **Refazer o teste da barreira com mais amostras.** Só com mais micrometástases o tipo (macro/micro) deixa de estar confundido com a amostra.
 4. **Sensibilidade:** repetir uma amostra com `N_cells_per_location` de 5, 10 e 20 e ver se a conclusão se mantém.
 5. **Verificação cruzada** com um método de deconvolução mais leve, para não depender de um único modelo.
 6. **Teste de permutação espacial** (rodar as etiquetas do tumor ou deslocar a grelha) para ter um nulo que respeite a autocorrelação.
