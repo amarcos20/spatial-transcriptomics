@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<title>spatial-transcriptomics: fluxo de análise e justificação</title>
+<!-- Fonte de ARCHITECTURE.pdf. Reconstruir a partir da raiz do repositório:
+     google-chrome --headless --no-pdf-header-footer --print-to-pdf=ARCHITECTURE.pdf docs/architecture.html -->
+<style>
+  @page { size: A4; margin: 16mm 14mm; }
+  body { font: 9.5pt/1.45 Arial, Helvetica, sans-serif; color: #000; margin: 0; }
+  h1 { font-size: 19pt; margin: 0 0 4px; }
+  .sub { font-size: 10.5pt; margin: 0 0 10px; border-bottom: 2px solid #000; padding-bottom: 8px; }
+  h2 { font-size: 11.5pt; letter-spacing: .06em; text-transform: uppercase; border-bottom: 1px solid #000; padding-bottom: 3px; margin: 18px 0 8px; break-after: avoid; }
+  code { font-family: "DejaVu Sans Mono", monospace; font-size: 8.5pt; }
+  .legend { font-size: 8pt; display: flex; gap: 22px; margin-bottom: 8px; }
+  .legend i { display: inline-block; width: 22px; height: 9px; border: 1px solid #000; margin-right: 5px; }
+  .row { display: flex; gap: 20px; margin-bottom: 8px; }
+  .box { flex: 1; border: 1px solid #000; text-align: center; padding: 9px 5px; font-size: 7.5pt; position: relative; }
+  .box b { display: block; font-size: 8.5pt; margin-bottom: 2px; }
+  .box:not(:last-child)::after { content: "\2192"; position: absolute; right: -16px; top: 35%; font-size: 11pt; }
+  .data, .legend .data { border-style: dashed; }
+  .ext, .legend .ext { border-width: 2.5px; border-radius: 8px; }
+  .planned { color: #777; border-color: #999; }
+  .down { text-align: center; font-size: 11pt; margin: -4px 0 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 8.3pt; }
+  th, td { text-align: left; vertical-align: top; padding: 5px 7px 5px 0; border-bottom: 1px solid #000; }
+  th { border-top: 1px solid #000; }
+  tr { break-inside: avoid; }
+  footer { margin-top: 16px; font-size: 8pt; color: #444; }
+</style>
+</head>
+<body>
+<h1>Transcriptómica espacial do CRC metastático: fluxo de análise e justificação</h1>
+<p class="sub">spatial-transcriptomics · exploração dos dados Visium de Liu et al., Cancer Cell (2026), GSE294385, 37 amostras FFPE · só CPU</p>
+
+<h2>Objetivo</h2>
+<p>Pergunta exploratória: na fronteira tumor-estroma, o programa dos myCAF e o dos macrófagos SPP1+ sobem enquanto o dos linfócitos T citotóxicos desce, e isto muda entre macro e micrometástases (Fig. 6 do artigo)?</p>
+<p>O projeto está fechado e corre inteiro num portátil de 12 GB sem GPU em cerca de 5 minutos. Descreve associações espaciais com pontuações de marcadores; não conta células e não prova uma barreira funcional.</p>
+
+<h2>Arquitetura</h2>
+<div class="legend"><span><i></i>passo de processamento</span><span><i class="data"></i>dados / artefacto</span><span><i class="ext"></i>sistema externo ou pessoa</span></div>
+<div class="row">
+  <div class="box ext"><b>1. Dados</b>GEO GSE294385 (~14 GB) + anotação dos autores</div>
+  <div class="box"><b>2. Leitura Space Ranger</b>visium_io.py</div>
+  <div class="box"><b>3. Tecido e QC</b>step1_tissue_id.py</div>
+  <div class="box data"><b>4. h5ad por amostra</b>contagens + coordenadas + imagem</div>
+</div>
+<div class="down">&#8595;</div>
+<div class="row">
+  <div class="box"><b>5. Pontuações</b>score_markers.py: 7 conjuntos de marcadores</div>
+  <div class="box data"><b>6. Tabela de spots</b>amostra, grelha, anotação, pontuações</div>
+  <div class="box"><b>7. Fronteira</b>border_analysis.py: camadas, perfis, anel 1-3</div>
+  <div class="box data"><b>8. Figuras e tabelas</b>results/</div>
+</div>
+
+<h2>Etapa a etapa: o que faz e porquê</h2>
+<table>
+<tr><th>#</th><th>Etapa</th><th>O que faz</th><th>Porque é assim</th><th>Alternativa não seguida / custo</th></tr>
+<tr><td>1</td><td><b>Dados</b></td><td>37 amostras Visium FFPE (24 hepáticas, 5 pulmonares, 8 primárias) e a anotação do patologista spot a spot do repositório dos autores.</td><td>Trabalhar sobre os dados originais permite comparar com o artigo; a anotação dá tumor, estroma e macro/micro sem clustering.</td><td>Usar só os objetos processados dos autores esconderia como as etiquetas foram obtidas.</td></tr>
+<tr><td>2</td><td><b>Leitura Space Ranger</b></td><td>Lê as matrizes mtx (o GEO não traz .h5) e junta coordenadas e imagem.</td><td>Um leitor pequeno e testável resolve-o uma vez.</td><td>Reconverter tudo para .h5 duplicaria 14 GB.</td></tr>
+<tr><td>3</td><td><b>Tecido e QC</b></td><td>Média de log1p(CP10k) de painéis de marcadores por spot; o compartimento dominante dá o tecido de cada amostra. Menos de 1500 UMI medianos é baixa profundidade.</td><td>O GEO não traz o tecido de origem. Coincide com a anotação dos autores em 36 de 37 amostras, o que valida a leitura.</td><td>Clustering não supervisionado exigiria anotar à mão cada amostra.</td></tr>
+<tr><td>4</td><td><b>h5ad por amostra</b></td><td>Contagens brutas em X, coordenadas da grelha e imagem H&amp;E.</td><td>Uma amostra de cada vez cabe na memória; as 37 juntas não.</td><td>Um objeto único seria mais cómodo e não cabe em 12 GB.</td></tr>
+<tr><td>5</td><td><b>Pontuações</b></td><td>Normaliza (CP10k, log1p) e pontua 7 conjuntos (tumor, myCAF, macrófagos SPP1+, macrófagos gerais, T citotóxicas/NK, T gerais, hepatócitos) com score_genes, que subtrai genes de controlo de expressão comparável.</td><td>Os conjuntos ficam fixos antes de ver resultados espaciais. A subtração de controlo corrige em parte a profundidade de cada spot.</td><td>A deconvolução com referência scRNA-seq estima composição melhor, mas pede GPU e uma referência harmonizada; foi retirada do projeto.</td></tr>
+<tr><td>6</td><td><b>Tabela de spots</b></td><td>Uma linha por spot (341 mil): coordenadas, anotação em três níveis, pontuações, número de genes.</td><td>Separa a pontuação (cara) da análise (rápida): a fronteira refaz-se em segundos.</td><td>Recalcular tudo a cada figura.</td></tr>
+<tr><td>7</td><td><b>Fronteira</b></td><td>Distância com sinal ao tumor em camadas da grelha hexagonal (negativa dentro). Perfil médio por camada, macro vs micro; anel 1-3; correlação de Spearman parcial por amostra, controlada pelo número de genes.</td><td>A unidade é a amostra: spots vizinhos são autocorrelacionados e inflacionariam a significância. O controlo pelo número de genes evita que a profundidade faça a associação.</td><td>Sem teste de permutação espacial; poucas micrometástases (6 a 54 spots por amostra).</td></tr>
+<tr><td>8</td><td><b>Figuras e tabelas</b></td><td>Validação por região anotada, perfil da fronteira, coexistência, macro vs micro, montra de uma amostra.</td><td>A validação mostra que cada pontuação mede o que diz medir antes de se interpretar a fronteira.</td><td>—</td></tr>
+</table>
+<footer>As pontuações são programas de marcadores, não contagens de células; a associação entre myCAF e menos T citotóxicos não distingue barreira física de regiões de estroma diferentes.</footer>
+</body>
+</html>

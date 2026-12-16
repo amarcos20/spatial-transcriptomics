@@ -4,7 +4,7 @@ Entrada: Meta_data/visium_meta_after_qc.rds do repositório yliuup/CRC_micromets
 Saída:   data/annotations/authors_pathology_spots.csv.gz com sample, barcode, Layer1, Layer2, Layer3
          (o barcode fica no formato do Space Ranger, igual aos obs_names de data/processed/<amostra>.h5ad)
 
-Uso: python scripts/authors_annotation.py   (precisa de pyreadr; está no ambiente c2l)
+Uso: python scripts/authors_annotation.py   (precisa de pyreadr: pip install pyreadr)
 """
 import urllib.request
 from pathlib import Path

@@ -1,11 +1,31 @@
-# Transcriptómica espacial do cancro colorretal metastático
+# Transcriptómica espacial do cancro colorretal metastático: um atlas exploratório
 
-Replicação e extensão da análise Visium de **Liu *et al.*, *Spatial multi-omics landscape of colorectal cancer macro- and micrometastases*, Cancer Cell (2026)** — [doi:10.1016/j.ccell.2026.06.009](https://doi.org/10.1016/j.ccell.2026.06.009) · manuscrito em acesso aberto: [PMC13390483](https://pmc.ncbi.nlm.nih.gov/articles/PMC13390483/) · código dos autores: [yliuup/CRC_micromets_ST](https://github.com/yliuup/CRC_micromets_ST).
+Exploração, só com CPU, dos dados Visium de **Liu *et al.*, *Spatial multi-omics landscape of colorectal cancer macro- and micrometastases*, Cancer Cell (2026)** — [doi:10.1016/j.ccell.2026.06.009](https://doi.org/10.1016/j.ccell.2026.06.009) · manuscrito em acesso aberto: [PMC13390483](https://pmc.ncbi.nlm.nih.gov/articles/PMC13390483/) · código dos autores: [yliuup/CRC_micromets_ST](https://github.com/yliuup/CRC_micromets_ST).
+
+O projeto está fechado. É uma análise exploratória que corre inteira num portátil sem GPU (12 GB de RAM, cerca de 5 minutos). Não faz deconvolução nem treina modelos: usa programas de marcadores e a anotação do patologista que vem com o artigo.
 
 ## Pergunta
 
-Na fronteira tumor–estroma, os fibroblastos associados ao cancro (myCAF) e os macrófagos SPP1⁺ formam uma barreira que exclui os linfócitos T CD8⁺?
-O artigo mostra que os myCAF envolvem as macrometástases hepáticas e que os linfócitos rodeiam as micrometástases (Fig. 6). Aqui reproduz-se esse resultado e testa-se com deconvolução por tipo celular, não só com metaprogramas.
+Na fronteira tumor-estroma de uma metástase, o programa dos fibroblastos myCAF e o dos macrófagos SPP1⁺ sobem enquanto o dos linfócitos T citotóxicos desce? E isto muda entre macro e micrometástases, como o artigo mostra na Fig. 6?
+
+## Resultado
+
+Em 20 amostras com macrometástase hepática e 13 com micrometástase (cada amostra conta uma vez):
+
+![Perfil da fronteira](results/fig_border_profile.png)
+
+- **Dentro do tumor** a pontuação de T citotóxicas/NK é baixa (cerca de -0,8 desvios-padrão da amostra) e a de myCAF e macrófagos SPP1⁺ é neutra.
+- **Na primeira camada fora de uma macrometástase** myCAF (+1,3) e macrófagos SPP1⁺ (+1,0) têm o máximo; os T citotóxicos só chegam ao máximo duas a três camadas mais longe. É o padrão de um anel de estroma entre o tumor e os linfócitos.
+- **À volta das micrometástases** o anel de myCAF e SPP1⁺ é muito mais fraco e os T chegam colados ao tumor.
+- No anel 1-3, em cada amostra, myCAF e T citotóxicos correlacionam-se **negativamente à volta das macrometástases** (rho parcial mediano -0,13, p = 8e-5, n = 20) e **positivamente à volta das micrometástases** (+0,18, p = 0,006, n = 13). Nas 12 amostras que têm as duas, myCAF e SPP1⁺ são mais altos no anel das macrometástases (p = 5e-4 nos dois) e os T não diferem (p = 0,27).
+
+Isto coincide qualitativamente com a Fig. 6 do artigo (myCAF a envolver macrometástases, linfócitos a rodear micrometástases). Não prova uma barreira funcional: ver os limites abaixo.
+
+| | |
+|---|---|
+| ![Validação](results/fig_markers_validation.png) | ![Montra](results/fig_showcase_M-ST-12.png) |
+
+A validação mostra que cada pontuação é mais alta onde devia, segundo a anotação do patologista (tumor nas regiões tumorais, T e myCAF no estroma de micrometástase, hepatócitos no lóbulo hepático). A montra é uma amostra, M-ST-12, com H&E, tumor anotado e as três pontuações.
 
 ## Dados
 
@@ -13,23 +33,18 @@ O artigo mostra que os myCAF envolvem as macrometástases hepáticas e que os li
 |---|---|
 | GEO [GSE294385](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE294385) | 37 amostras Visium FFPE: 24 metástases hepáticas, 5 pulmonares, 8 tumores primários (~14 GB) |
 | `Meta_data/visium_meta_after_qc.rds` (repositório dos autores) | anotação do patologista spot a spot: tecido, tumor/estroma, macro/micrometástase |
-| Lee *et al.* 2020 (GSE132465) + MacParland *et al.* 2018 (GSE115469) | referência scRNA-seq para deconvolução (CRC + fígado normal) |
 
 Os dados não estão no repositório. Para os obter: `bash scripts/download_gse294385.sh` e `python scripts/authors_annotation.py`.
 
-## Ordem de execução (ambiente `c2l`)
+## Como correr
 
 ```bash
-python scripts/authors_annotation.py
-python scripts/c2l_reference.py --epochs 250            # ou usar data/c2l/ref_signatures.csv do Colab
-python scripts/c2l_map.py M-ST-07 M-ST-24 ... --epochs 10000
-python scripts/c2l_qc.py
-python scripts/proximity.py
-python scripts/barrier.py
+conda env create -f environment.yml
+python scripts/step1_tissue_id.py      # leitura, QC e tecido de cada amostra (data/processed/*.h5ad)
+python scripts/score_markers.py        # pontuações de marcadores por spot (~3 min)
+python scripts/border_analysis.py      # perfis, coexistência e macro vs micro (~10 s)
+python scripts/fig_showcase.py M-ST-12
 ```
-
-Na RTX 3070 Laptop (8 GB): ~0,26 s/época com o conjunto inteiro (até 8,5 mil spots), ~0,55-0,8 s/época em 2 minilotes acima disso.
-10 000 épocas ≈ 45 min numa amostra de 8 mil spots.
 
 A arquitetura do fluxo (diagrama a preto e branco e a justificação de cada etapa) está em [`ARCHITECTURE.pdf`](ARCHITECTURE.pdf).
 
@@ -39,49 +54,30 @@ A arquitetura do fluxo (diagrama a preto e branco e a justificação de cada eta
 notebooks/01_explorar_dados_espaciais.ipynb   matriz, grelha, H&E, QC, UMAP↔tecido, grafo espacial, relevo 3D
 scripts/visium_io.py                          leitura de Space Ranger em mtx (o GEO não traz .h5)
 scripts/step1_tissue_id.py                    QC e tecido de origem de cada amostra por marcadores
-scripts/build_reference.py                    referência scRNA-seq harmonizada (22 tipos celulares)
 scripts/authors_annotation.py                 anotação do patologista (RDS dos autores) → data/annotations/*.csv.gz
-scripts/c2l_reference.py, c2l_map.py          deconvolução com cell2location (GPU local ou Colab)
-scripts/c2l_qc.py                             QC da deconvolução: patologista, marcadores, nitidez, mapas
-scripts/proximity.py                          proximidade ao tumor (anéis 1-3): macro vs micrometástases
-scripts/barrier.py                            barreira myCAF/SPP1⁺ vs CD8⁺: perfil à fronteira e modelo misto por foco
+scripts/score_markers.py                      pontuação por spot de 7 conjuntos de marcadores (scanpy.tl.score_genes)
+scripts/border_analysis.py                    distância à fronteira do tumor, perfis, coexistência, macro vs micro
+scripts/fig_showcase.py                       figura de uma amostra
 results/                                      tabelas e figuras pequenas
 ```
 
-## Estado
+## Limites
 
-- [x] Download e leitura das 37 amostras
-- [x] Exploração de uma metástase hepática (M-ST-12), notebook 01
-- [x] Tecido de origem inferido por marcadores: coincide com a anotação dos autores em 36/37 amostras
-- [x] Referência scRNA-seq (22 tipos celulares) e assinaturas cell2location
-- [x] Deconvolução cell2location com QC em 3 amostras (M-ST-07, M-ST-11, M-ST-24), na GPU local
-- [ ] Deconvolução das restantes amostras de fígado com macro e micrometástase
-- [ ] Vizinhança e proximidade em torno do tumor: macro vs micrometástases (Fig. 6 do artigo)
-- [ ] Barreira myCAF/SPP1⁺ vs CD8⁺: `scripts/barrier.py` já corre, mas só sobre 13 focos de 2 amostras (11 macro, 2 micro); resultado preliminar e sem conclusão
-
-## Ambientes
-
-```bash
-conda env create -f environment.yml          # exploração (scanpy, squidpy)
-conda env create -f environment_c2l.yml  # deconvolução (cell2location, torch CUDA 12.4)
-```
+- **Pontuações de marcadores não são contagens de células.** Um spot do Visium (55 µm) mistura vários tipos celulares; "T citotóxicas/NK" é um programa (CD8A, CD8B, GZMK, GZMA, NKG7, CCL5, PRF1), não o número de linfócitos CD8⁺. CD8A sozinho é demasiado esparso por spot.
+- **Os conjuntos de marcadores foram fixados antes de ver resultados espaciais**, mas não foram afinados com uma referência de scRNA-seq. Uma deconvolução com referência faria isso melhor, à custa de GPU; ficou fora de propósito.
+- **Associação não é exclusão.** Ver menos T perto de mais myCAF é compatível com uma barreira física e também com o facto de os dois programas ocuparem regiões diferentes do estroma. Só se resolve com perturbação ou com imagem de proteína.
+- **Poucas micrometástases por amostra** (6 a 54 spots). Os perfis das micrometástases têm intervalos largos e dependem de amostras sem unidade de réplica própria.
+- **A unidade é a amostra.** Spots vizinhos são autocorrelacionados, por isso os testes usam um valor por amostra (Wilcoxon). Não há teste de permutação espacial.
+- **Amostras IX_*:** Visium FFPE antigo de baixa profundidade, ficam fora da análise de fronteira.
 
 ## O que aprendi
 
-- **Validar os dados antes de gastar GPU.** O GEO não traz o tecido de origem nem o formato `.h5`. Escrever um leitor de mtx e inferir o tecido por marcadores (36/37 iguais à anotação dos autores) confirmou que os dados estavam bem lidos antes do passo caro.
-- **Os limites da máquina desenham o código.** Com 12 GB de RAM, a matriz densa de Lee (cerca de 8 GB) não cabe: a referência lê-se em blocos e converte-se logo para esparso. Numa RTX 3070 de 8 GB, o cell2location corre o conjunto inteiro até 8,5 mil spots e passa a dois minilotes acima disso.
-- **A deconvolução tem de ser verificada, não só treinada.** `c2l_qc.py` compara-a com o patologista e com os marcadores: a fração de células tumorais é 0,61 a 0,73 dentro do tumor contra 0,02 a 0,14 fora, mas a correlação com a assinatura tumoral por marcadores vai de 0,89 a 0,52 consoante a amostra (M-ST-24 é a pior). Uma curva de ELBO estável não garante isto.
-- **Em composições, uma razão engana.** As frações de um spot somam 1, por isso mais myCAF no anel implica menos CD8 por construção. O teste da barreira usa os CD8⁺ dentro do tumor e também as células por spot, e não a razão dentro/anel.
-- **A unidade estatística é o foco ou a amostra, não o spot.** Spots vizinhos são autocorrelacionados. Com 13 focos em 2 amostras (só 2 micrometástases) o modelo misto não converge e o coeficiente da barreira (-0,005, p = 0,14) não permite concluir nada: o resultado é preliminar e diz-se assim.
-- **Os hiperparâmetros do cell2location são hipóteses.** `N_cells_per_location` e `detection_alpha` seguem valores típicos para Visium, mas a sensibilidade dos resultados a eles ainda não foi medida.
+- **Validar os dados antes de interpretar.** O GEO não traz o tecido de origem nem o formato `.h5`. Escrever um leitor de mtx e inferir o tecido por marcadores (36/37 iguais à anotação dos autores) confirmou que os dados estavam bem lidos.
+- **Verificar o que está dentro de cada ficheiro.** A primeira versão das pontuações correu sobre contagens brutas, porque os `.h5ad` guardam as contagens em `X` e não a matriz normalizada. Apanhou-se ao ver escalas absurdas nos mapas (pontuações até 70); agora o script confirma que `X` são contagens e normaliza antes.
+- **O controlo certo para uma pontuação é o próprio tecido.** A figura de validação (cada programa contra as regiões que o patologista anotou) responde antes de qualquer pergunta biológica se a pontuação mede o que diz medir.
+- **A unidade estatística é a amostra, não o spot.** Com spots autocorrelacionados, um valor por amostra evita significância inflacionada.
+- **Dizer o que o método não consegue.** Uma análise só com marcadores descreve associações espaciais; chamar-lhe "barreira" exigiria mais do que este conjunto de dados dá.
 
-## Próximos passos
+## Decisões
 
-Detalhe operacional em [`docs/PROXIMOS_PASSOS.md`](docs/PROXIMOS_PASSOS.md).
-
-1. **Mapear as restantes amostras de fígado com macro e micrometástase** (13 no total) e dar cada uma por boa pelo ELBO e pelo QC. Antes de interpretar, olhar para M-ST-24, onde a concordância com os marcadores tumorais é a mais baixa.
-2. **Proximidade ao tumor** (`scripts/proximity.py`): ainda não correu. Comparar com a Fig. 6 do artigo e, se não reproduzir, dizê-lo e investigar a anotação antes de mudar parâmetros.
-3. **Refazer o teste da barreira com mais amostras.** Só com mais micrometástases o tipo (macro/micro) deixa de estar confundido com a amostra.
-4. **Sensibilidade:** repetir uma amostra com `N_cells_per_location` de 5, 10 e 20 e ver se a conclusão se mantém.
-5. **Verificação cruzada** com um método de deconvolução mais leve, para não depender de um único modelo.
-6. **Teste de permutação espacial** (rodar as etiquetas do tumor ou deslocar a grelha) para ter um nulo que respeite a autocorrelação.
+A primeira versão deste projeto usava deconvolução com cell2location numa GPU. Foi retirada do repositório (continua no histórico do git): o custo em computação era alto para uma pergunta que as pontuações de marcadores já descrevem, e os resultados da deconvolução cobriam só 3 amostras. O projeto ficou menor e fechado.
