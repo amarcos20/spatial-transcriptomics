@@ -15,6 +15,7 @@ Entrada: data/derived/spot_scores.csv.gz (score_markers.py)
 Saída:   results/explore_*.csv e results/fig_*.png
 Uso:     python scripts/border_analysis.py
 """
+import os
 from collections import deque
 from pathlib import Path
 
@@ -26,11 +27,15 @@ import pandas as pd
 from scipy.stats import rankdata, spearmanr, wilcoxon
 
 ROOT = Path(__file__).resolve().parents[1]
-RES = ROOT / "results"
+EN = os.environ.get("FIG_LANG") == "en"  # FIG_LANG=en escreve as figuras em inglês em results/en/
+RES = ROOT / "results" / ("en" if EN else "")
+RES.mkdir(exist_ok=True)
+T = lambda pt, en: en if EN else pt  # noqa: E731
 STEPS = [(0, 2), (0, -2), (1, 1), (1, -1), (-1, 1), (-1, -1)]  # vizinhança hexagonal do Visium
 SETS = ["tumor", "myCAF", "SPP1_mac", "macrofago", "T_citotoxica", "T_geral", "hepatocito"]
-LABEL = {"tumor": "Tumor", "myCAF": "myCAF", "SPP1_mac": "Macrófagos SPP1⁺", "macrofago": "Macrófagos (geral)",
-         "T_citotoxica": "T citotóxicas / NK", "T_geral": "T (geral)", "hepatocito": "Hepatócitos"}
+LABEL = {"tumor": T("Tumor", "Tumour"), "myCAF": "myCAF", "SPP1_mac": T("Macrófagos SPP1⁺", "SPP1⁺ macrophages"),
+         "macrofago": T("Macrófagos (geral)", "Macrophages (all)"), "T_citotoxica": T("T citotóxicas / NK", "Cytotoxic T / NK"),
+         "T_geral": T("T (geral)", "T cells (all)"), "hepatocito": T("Hepatócitos", "Hepatocytes")}
 COL = {"tumor": "#D62728", "myCAF": "#1F77B4", "SPP1_mac": "#FF7F0E", "T_citotoxica": "#2CA02C", "T_geral": "#7F7F7F"}
 EXCLUDE = {"Necrosis", "Other"}
 INSIDE, OUTSIDE, RING = 4, 8, (1, 3)
@@ -110,8 +115,8 @@ ax.set_yticks(range(len(val)), [f"{i}  (n={n_spots[i]:,})" for i in val.index])
 for i in range(val.shape[0]):
     for j in range(val.shape[1]):
         ax.text(j, i, f"{val.iat[i, j]:.1f}", ha="center", va="center", fontsize=7)
-ax.set_title("Pontuação média (z por amostra) por região anotada", fontsize=10)
-fig.colorbar(im, ax=ax, shrink=0.6, label="z médio")
+ax.set_title(T("Pontuação média (z por amostra) por região anotada", "Mean score (z per sample) by annotated region"), fontsize=10)
+fig.colorbar(im, ax=ax, shrink=0.6, label=T("z médio", "mean z"))
 fig.tight_layout()
 fig.savefig(RES / "fig_markers_validation.png")
 plt.close(fig)
@@ -174,11 +179,11 @@ for ax, region in zip(axes, ["macro", "micro"]):
     ax.axvline(-0.5, color="k", lw=0.8, ls="--")
     ax.axhline(0, color="#999", lw=0.5)
     ns = p["sample"].nunique()
-    ax.set_title(f"{'Macrometástases' if region == 'macro' else 'Micrometástases'} ({ns} amostras)")
-    ax.set_xlabel("camadas de spots à fronteira  (< 0 dentro do tumor, > 0 fora)")
-axes[0].set_ylabel("pontuação (z por amostra)")
+    ax.set_title(f"{T('Macrometástases' if region == 'macro' else 'Micrometástases', 'Macrometastases' if region == 'macro' else 'Micrometastases')} ({ns} {T('amostras', 'samples')})")
+    ax.set_xlabel(T("camadas de spots à fronteira  (< 0 dentro do tumor, > 0 fora)", "spot layers from the tumour border  (< 0 inside, > 0 outside)"))
+axes[0].set_ylabel(T("pontuação (z por amostra)", "score (z per sample)"))
 axes[0].legend(frameon=False, fontsize=8, loc="upper right")
-fig.suptitle("Perfil da fronteira tumor-estroma em metástases hepáticas (média das amostras, IC 95% por bootstrap)", y=1.0)
+fig.suptitle(T("Perfil da fronteira tumor-estroma em metástases hepáticas (média das amostras, IC 95% por bootstrap)", "Tumour-stroma border profile in liver metastases (mean of samples, 95% bootstrap CI)"), y=1.0)
 fig.tight_layout()
 fig.savefig(RES / "fig_border_profile.png")
 plt.close(fig)
